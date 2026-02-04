@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VoidOS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Paste PART 5 CSS into a <style> tag here -->
+  <style>
+ /* Global reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+}
+
+/* Boot screen */
+
+#boot-screen {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+#boot-screen.boot-fade-out {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.boot-logo {
+  text-align: center;
+  max-width: 720px;
+  padding: 24px 32px;
+}
+
+.boot-logo-text {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  font-weight: 500;
+  background: linear-gradient(135deg, #4da3ff, #b36bff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 18px rgba(77, 163, 255, 0.4), 0 0 28px rgba(179, 107, 255, 0.4);
+  animation: bootGlow 2.2s ease-in-out infinite alternate;
+}
+
+.boot-logo-subtext {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: #aaa;
+}
+
+@keyframes bootGlow {
+  0% {
+    text-shadow: 0 0 10px rgba(77, 163, 255, 0.4), 0 0 18px rgba(179, 107, 255, 0.4);
+    transform: scale(1);
+  }
+  100% {
+    text-shadow: 0 0 22px rgba(77, 163, 255, 0.8), 0 0 36px rgba(179, 107, 255, 0.8);
+    transform: scale(1.02);
+  }
+}
+
+/* Desktop visibility control */
+
+.desktop-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#wallpaper-root,
+#desktop-root {
+  transition: opacity 0.7s ease;
+}
+
+/* Wallpaper stack */
+
+#wallpaper-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+#wallpaper-gradient,
+#wallpaper-shader,
+#wallpaper-custom {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+#wallpaper-gradient {
+  background: radial-gradient(circle at top left, #4da3ff 0, transparent 50%),
+              radial-gradient(circle at bottom right, #b36bff 0, #1b1030 55%);
+}
+
+#wallpaper-shader canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#wallpaper-custom img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wallpaper-visible {
+  opacity: 1;
+}
+
+/* Desktop root */
+
+#desktop-root {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Menu bar */
+
+#menu-bar {
+  height: 26px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  backdrop-filter: blur(18px);
+  background: linear-gradient(to bottom, rgba(15, 15, 20, 0.85), rgba(15, 15, 20, 0.6));
+  color: #f5f5f5;
+  font-size: 12px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.menu-left,
+.menu-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-center {
+  text-align: center;
+  flex: 1;
+  font-weight: 500;
+  color: #ddd;
+}
+
+.menu-item {
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.menu-item.apple::before {
+  content: "";
+  font-family: system-ui, -apple-system, BlinkMacSystemFont;
+}
+
+.menu-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Apple menu dropdown */
+
+.menu-dropdown {
+  position: absolute;
+  top: 26px;
+  left: 6px;
+  min-width: 220px;
+  background: rgba(20, 20, 30, 0.96);
+  border-radius: 8px;
+  padding: 6px 0;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 200;
+}
+
+.menu-dropdown-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.menu-dropdown-item {
+  padding: 4px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #f5f5f5;
+  cursor: default;
+}
+
+.menu-dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.menu-dropdown-separator {
+  height: 1px;
+  margin: 4px 8px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Desktop area */
+
+#desktop-area {
+  flex: 1;
+  position: relative;
+  padding: 10px;
+}
+
+/* Desktop icons */
+
+#desktop-icons {
+  position: absolute;
+  top: 40px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.desktop-icon {
+  width: 72px;
+  text-align: center;
+  color: #f5f5f5;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  cursor: default;
+}
+
+.desktop-icon-emoji {
+  font-size: 32px;
+  margin-bottom: 4px;
+}
+
+.desktop-icon-label {
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Window layer */
+
+#window-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* Windows */
+
+.void-window {
+  position: absolute;
+  background: rgba(18, 18, 28, 0.96);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.window-titlebar {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 8px;
+  background: linear-gradient(to bottom, rgba(40, 40, 55, 0.95), rgba(25, 25, 40, 0.95));
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+.window-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.window-btn {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.window-close {
+  background: #ff5f57;
+}
+
+.window-minimize {
+  background: #febc2e;
+}
+
+.window-maximize {
+  background: #28c840;
+}
+
+.window-title {
+  font-size: 12px;
+  color: #f5f5f5;
+}
+
+.window-content {
+  flex: 1;
+  padding: 10px;
+  font-size: 13px;
+  color: #f5f5f5;
+  overflow: auto;
+}
+
+/* Window states */
+
+.window-minimized {
+  transform: translateY(40px) scale(0.9);
+  opacity: 0.2;
+}
+
+.window-maximized {
+  left: 10px !important;
+  top: 36px !important;
+  width: calc(100% - 20px) !important;
+  height: calc(100% - 70px) !important;
+}
+
+/* Open Apps Bar */
+
+#open-apps-bar {
+  position: absolute;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(10, 10, 20, 0.85);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 120;
+}
+
+.open-app-pill {
+  border: none;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f5;
+  cursor: pointer;
+}
+
+.open-app-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Dock */
+
+#dock-root {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#dock {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: rgba(10, 10, 20, 0.85);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
+}
+
+.dock-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.dock-icon:hover {
+  transform: translateY(-4px) scale(1.05);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.dock-separator {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Finder */
+
+.finder-window {
+  display: flex;
+  height: 100%;
+}
+
+.finder-sidebar {
+  width: 160px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px;
+  font-size: 12px;
+}
+
+.finder-section-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #ddd;
+}
+
+.finder-item {
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.finder-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.finder-main {
+  flex: 1;
+  padding: 10px;
+}
+
+.finder-empty {
+  color: #bbb;
+  font-size: 13px;
+}
+
+/* Launcher */
+
+.launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 12px;
+}
+
+.launcher-tile {
+  border: none;
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f5f5;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.launcher-tile:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-2px);
+}
+
+.launcher-emoji {
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+
+.launcher-label {
+  font-size: 12px;
+}
+
+/* Settings */
+
+.settings-root {
+  display: flex;
+  height: 100%;
+}
+
+.settings-sidebar {
+  width: 160px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-tab-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  text-align: left;
+  background: transparent;
+  color: #f5f5f5;
+  cursor: pointer;
+}
+
+.settings-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.settings-tab-btn-active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.settings-main {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.settings-tab {
+  display: none;
+}
+
+.settings-tab-active {
+  display: block;
+}
+
+.wallpaper-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.wallpaper-mode-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f5;
+  cursor: pointer;
+}
+
+.wallpaper-mode-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Games */
+
+.games-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.games-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.games-header h2 {
+  font-size: 16px;
+}
+
+.games-add-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f5;
+  cursor: pointer;
+}
+
+.games-add-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.games-list {
+  flex: 1;
+  overflow: auto;
+  margin-top: 6px;
+}
+
+.games-empty {
+  font-size: 13px;
+  color: #bbb;
+}
+
+.games-row {
+  display: grid;
+  grid-template-columns: 1fr 80px 80px;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 8px;
+}
+
+.games-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.games-row-title {
+  font-size: 13px;
+}
+
+.games-row-type {
+  font-size: 11px;
+  color: #ccc;
+}
+
+.games-row-actions {
+  text-align: right;
+}
+
+.games-play-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #f5f5f5;
+  cursor: pointer;
+}
+
+.games-play-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Add Game */
+
+.addgame-root {
+  font-size: 13px;
+}
+
+.addgame-root h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.addgame-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.addgame-section h3 {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.addgame-section p {
+  font-size: 12px;
+  color: #ccc;
+  margin-bottom: 6px;
+}
+
+.addgame-section label {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+  margin-bottom: 2px;
+}
+
+.addgame-section input[type="text"],
+.addgame-section input[type="url"] {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.3);
+  color: #f5f5f5;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.addgame-section button {
+  margin-top: 8px;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #f5f5f5;
+  cursor: pointer;
+}
+
+.addgame-section button:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Game frame */
+
+.game-frame {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.game-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* About */
+
+.about-voidos h1 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.about-voidos p {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.about-voidos blockquote {
+  font-size: 12px;
+  color: #ccc;
+  border-left: 2px solid rgba(255, 255, 255, 0.2);
+  padding-left: 8px;
+}
+
+/* Shutdown screen */
+
+.shutdown-screen {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shutdown-message {
+  font-size: 18px;
+  color: #f5f5f5;
+}
+
+/* Hidden inputs */
+
+.hidden {
+  display: none;
+}
+
+
+  </style>
+</head>
+<body>
+  <!-- Boot screen -->
+  <div id="boot-screen">
+    <div class="boot-logo">
+      <div class="boot-logo-text">
+        “Our greatest weakness lies in giving up. The most certain way to succeed is always to try just one more time”
+      </div>
+      <div class="boot-logo-subtext">— Thomas A. Edison</div>
+    </div>
+  </div>
+
+  <!-- Wallpaper stack -->
+  <div id="wallpaper-root">
+    <div id="wallpaper-gradient" class="wallpaper-visible"></div>
+    <div id="wallpaper-shader">
+      <canvas id="shader-canvas"></canvas>
+    </div>
+    <div id="wallpaper-custom">
+      <img id="wallpaper-custom-img" alt="Custom wallpaper" />
+    </div>
+  </div>
+
+  <!-- Desktop root -->
+  <div id="desktop-root">
+    <!-- Menu bar -->
+    <div id="menu-bar">
+      <div class="menu-left">
+        <div class="menu-item apple" id="menu-apple"></div>
+        <div class="menu-item">VoidOS</div>
+      </div>
+      <div class="menu-center" id="menu-center-label">VoidOS Big Sur</div>
+      <div class="menu-right">
+        <div class="menu-item" id="menu-clock"></div>
+        <div class="menu-item">🔊</div>
+        <div class="menu-item">📶</div>
+        <div class="menu-item">🔍</div>
+      </div>
+
+      <div class="menu-dropdown" id="apple-menu">
+        <div class="menu-dropdown-item" id="apple-about"><span>About VoidOS</span></div>
+        <div class="menu-dropdown-separator"></div>
+        <div class="menu-dropdown-item" id="apple-settings"><span>Settings…</span><span>⌘,</span></div>
+        <div class="menu-dropdown-item" id="apple-launch-blank"><span>Open in about:blank</span></div>
+        <div class="menu-dropdown-item" id="apple-wallpaper"><span>Wallpaper</span></div>
+        <div class="menu-dropdown-separator"></div>
+        <div class="menu-dropdown-item" id="apple-restart"><span>Restart…</span></div>
+        <div class="menu-dropdown-item" id="apple-shutdown"><span>Shut Down…</span></div>
+      </div>
+    </div>
+
+    <!-- Desktop area -->
+    <div id="desktop-area">
+      <div id="desktop-icons"></div>
+      <div id="window-layer"></div>
+    </div>
+
+    <!-- Open Apps Bar -->
+    <div id="open-apps-bar"></div>
+
+    <!-- Dock -->
+    <div id="dock-root">
+      <div id="dock">
+        <div class="dock-icon" id="dock-finder" title="Finder">🗂️</div>
+        <div class="dock-icon" id="dock-games" title="Games">🎮</div>
+        <div class="dock-icon" id="dock-launcher" title="Launcher">🚀</div>
+        <div class="dock-separator"></div>
+        <div class="dock-icon" id="dock-settings" title="Settings">⚙️</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden inputs -->
+  <input type="file" id="wallpaper-upload-input" accept="image/*" class="hidden" />
+  <input type="file" id="game-file-input" class="hidden" />
+
+  <script>
+  (function() {
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 1: CORE ENGINE (Window Manager + Utilities)
+----------------------------------------------------------- */
+
+/* DOM references */
+const windowLayer = document.getElementById("window-layer");
+const openAppsBar = document.getElementById("open-apps-bar");
+
+/* Z-index manager */
+let topZ = 50;
+function bringToFront(win) {
+  topZ++;
+  win.style.zIndex = topZ;
+}
+
+/* Generate unique window IDs */
+function generateWindowId() {
+  return "win-" + Math.random().toString(36).slice(2, 10);
+}
+
+/* Track open windows */
+const openWindows = new Map();
+
+/* Create window */
+function createWindow(options) {
+  const {
+    title = "Window",
+    width = 600,
+    height = 400,
+    content = "",
+    resizable = true,
+    center = true,
+    id = generateWindowId()
+  } = options || {};
+
+  const win = document.createElement("div");
+  win.className = "void-window";
+  win.dataset.windowId = id;
+  win.style.width = width + "px";
+  win.style.height = height + "px";
+
+  if (center) {
+    win.style.left = `calc(50% - ${width / 2}px)`;
+    win.style.top = `calc(50% - ${height / 2}px)`;
+  }
+
+  win.innerHTML = `
+    <div class="window-titlebar">
+      <div class="window-controls">
+        <button class="window-btn window-close"></button>
+        <button class="window-btn window-minimize"></button>
+        <button class="window-btn window-maximize"></button>
+      </div>
+      <div class="window-title">${title}</div>
+    </div>
+    <div class="window-content">${content}</div>
+  `;
+
+  const titlebar = win.querySelector(".window-titlebar");
+  const closeBtn = win.querySelector(".window-close");
+  const minimizeBtn = win.querySelector(".window-minimize");
+  const maximizeBtn = win.querySelector(".window-maximize");
+
+  /* Dragging */
+  let isDragging = false;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  titlebar.addEventListener("mousedown", (e) => {
+    if (e.target.closest(".window-controls")) return;
+    isDragging = true;
+    bringToFront(win);
+    const rect = win.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    document.body.classList.add("dragging-window");
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    win.style.left = e.clientX - dragOffsetX + "px";
+    win.style.top = e.clientY - dragOffsetY + "px";
+  });
+
+  document.addEventListener("mouseup", () => {
+    isDragging = false;
+    document.body.classList.remove("dragging-window");
+  });
+
+  /* Focus on click */
+  win.addEventListener("mousedown", () => bringToFront(win));
+
+  /* Close */
+  closeBtn.addEventListener("click", () => {
+    const id = win.dataset.windowId;
+    openWindows.delete(id);
+    win.remove();
+    renderOpenAppsBar();
+  });
+
+  /* Minimize */
+  minimizeBtn.addEventListener("click", () => {
+    win.classList.toggle("window-minimized");
+  });
+
+  /* Maximize */
+  maximizeBtn.addEventListener("click", () => {
+    win.classList.toggle("window-maximized");
+  });
+
+  windowLayer.appendChild(win);
+  bringToFront(win);
+  openWindows.set(id, win);
+  renderOpenAppsBar();
+
+  return win;
+}
+
+/* Open Apps Bar rendering */
+function renderOpenAppsBar() {
+  openAppsBar.innerHTML = "";
+  for (const [id, win] of openWindows.entries()) {
+    const btn = document.createElement("button");
+    btn.className = "open-app-pill";
+    btn.textContent = win.querySelector(".window-title").textContent || "Window";
+    btn.addEventListener("click", () => {
+      if (win.classList.contains("window-minimized")) {
+        win.classList.remove("window-minimized");
+      }
+      bringToFront(win);
+    });
+    openAppsBar.appendChild(btn);
+  }
+}
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 2: WALLPAPER + SHADER + DESKTOP ICONS
+----------------------------------------------------------- */
+
+const wallpaperRoot = document.getElementById("wallpaper-root");
+const wallpaperGradient = document.getElementById("wallpaper-gradient");
+const wallpaperShader = document.getElementById("wallpaper-shader");
+const wallpaperCustom = document.getElementById("wallpaper-custom");
+const wallpaperCustomImg = document.getElementById("wallpaper-custom-img");
+const wallpaperUploadInput = document.getElementById("wallpaper-upload-input");
+const desktopIconsRoot = document.getElementById("desktop-icons");
+
+const WALLPAPER_MODE_KEY = "voidos_wallpaper_mode";
+const WALLPAPER_CUSTOM_KEY = "voidos_wallpaper_custom";
+
+function setWallpaperMode(mode) {
+  wallpaperGradient.classList.remove("wallpaper-visible");
+  wallpaperShader.classList.remove("wallpaper-visible");
+  wallpaperCustom.classList.remove("wallpaper-visible");
+
+  if (mode === "gradient") wallpaperGradient.classList.add("wallpaper-visible");
+  if (mode === "shader") wallpaperShader.classList.add("wallpaper-visible");
+  if (mode === "custom") wallpaperCustom.classList.add("wallpaper-visible");
+
+  localStorage.setItem(WALLPAPER_MODE_KEY, mode);
+}
+
+function loadCustomWallpaperFromStorage() {
+  const dataUrl = localStorage.getItem(WALLPAPER_CUSTOM_KEY);
+  if (dataUrl) {
+    wallpaperCustomImg.src = dataUrl;
+  }
+}
+
+function loadCustomWallpaperFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    wallpaperCustomImg.src = dataUrl;
+    localStorage.setItem(WALLPAPER_CUSTOM_KEY, dataUrl);
+    setWallpaperMode("custom");
+  };
+  reader.readAsDataURL(file);
+}
+
+wallpaperUploadInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) loadCustomWallpaperFile(file);
+});
+
+/* Simple shader animation */
+(function initShader() {
+  const canvas = document.getElementById("shader-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  let t = 0;
+  function render() {
+    t += 0.01;
+    const w = canvas.width;
+    const h = canvas.height;
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, `hsl(${(t * 40) % 360}, 70%, 55%)`);
+    g.addColorStop(1, `hsl(${(t * 40 + 120) % 360}, 70%, 45%)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+
+/* Desktop icons */
+const desktopApps = [
+  { id: "finder", label: "Finder", emoji: "🗂️" },
+  { id: "games", label: "Games", emoji: "🎮" },
+  { id: "launcher", label: "Launcher", emoji: "🚀" },
+  { id: "settings", label: "Settings", emoji: "⚙️" }
+];
+
+function renderDesktopIcons() {
+  desktopIconsRoot.innerHTML = "";
+  desktopApps.forEach((app) => {
+    const icon = document.createElement("div");
+    icon.className = "desktop-icon";
+    icon.innerHTML = `
+      <div class="desktop-icon-emoji">${app.emoji}</div>
+      <div class="desktop-icon-label">${app.label}</div>
+    `;
+    icon.addEventListener("dblclick", () => openApp(app.id));
+    desktopIconsRoot.appendChild(icon);
+  });
+}
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 3: MENU BAR + APPLE MENU
+----------------------------------------------------------- */
+
+const menuApple = document.getElementById("menu-apple");
+const appleMenu = document.getElementById("apple-menu");
+const menuClock = document.getElementById("menu-clock");
+const menuCenterLabel = document.getElementById("menu-center-label");
+
+function toggleAppleMenu(forceClose = false) {
+  if (forceClose) {
+    appleMenu.classList.remove("menu-dropdown-visible");
+    return;
+  }
+  appleMenu.classList.toggle("menu-dropdown-visible");
+}
+
+menuApple.addEventListener("click", (e) => {
+  e.stopPropagation();
+  toggleAppleMenu();
+});
+
+document.addEventListener("click", (e) => {
+  if (!appleMenu.contains(e.target) && e.target !== menuApple) {
+    toggleAppleMenu(true);
+  }
+});
+
+/* Clock */
+function updateClock() {
+  const now = new Date();
+  const opts = { hour: "numeric", minute: "2-digit" };
+  menuClock.textContent = now.toLocaleTimeString([], opts);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* Apple menu actions */
+const appleSettings = document.getElementById("apple-settings");
+const appleLaunchBlank = document.getElementById("apple-launch-blank");
+const appleRestart = document.getElementById("apple-restart");
+const appleShutdown = document.getElementById("apple-shutdown");
+const appleWallpaper = document.getElementById("apple-wallpaper");
+const appleAbout = document.getElementById("apple-about");
+
+appleSettings.addEventListener("click", () => {
+  openSettingsWindow();
+  toggleAppleMenu(true);
+});
+
+appleLaunchBlank.addEventListener("click", () => {
+  const win = window.open("about:blank", "_blank");
+  if (win) {
+    win.document.write("<!DOCTYPE html><title>VoidOS</title><p>VoidOS in about:blank.</p>");
+  }
+  toggleAppleMenu(true);
+});
+
+appleRestart.addEventListener("click", () => {
+  location.reload();
+});
+
+appleShutdown.addEventListener("click", () => {
+  document.body.innerHTML = `
+    <div class="shutdown-screen">
+      <div class="shutdown-message">VoidOS has been shut down.</div>
+    </div>
+  `;
+});
+
+appleWallpaper.addEventListener("click", () => {
+  openSettingsWindow("wallpaper");
+  toggleAppleMenu(true);
+});
+
+appleAbout.addEventListener("click", () => {
+  createWindow({
+    title: "About VoidOS",
+    width: 420,
+    height: 260,
+    content: `
+      <div class="about-voidos">
+        <h1>VoidOS</h1>
+        <p>A magical browser OS experience.</p>
+        <p>Boot quote:</p>
+        <blockquote>
+          “Our greatest weakness lies in giving up. The most certain way to succeed is always to try just one more time”
+          <br />— Thomas A. Edison
+        </blockquote>
+      </div>
+    `
+  });
+  toggleAppleMenu(true);
+});
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 4A: FINDER
+----------------------------------------------------------- */
+
+function openFinderWindow() {
+  const existing = [...openWindows.values()].find(w =>
+    w.querySelector(".window-title")?.textContent === "Finder"
+  );
+  if (existing) {
+    existing.classList.remove("window-minimized");
+    bringToFront(existing);
+    return;
+  }
+
+  createWindow({
+    title: "Finder",
+    width: 700,
+    height: 450,
+    content: `
+      <div class="finder-window">
+        <div class="finder-sidebar">
+          <div class="finder-section-title">Favorites</div>
+          <div class="finder-item">Desktop</div>
+          <div class="finder-item">Games</div>
+          <div class="finder-item">Downloads</div>
+        </div>
+        <div class="finder-main">
+          <div class="finder-empty">Finder is not wired to a real filesystem yet, but it looks good.</div>
+        </div>
+      </div>
+    `
+  });
+}
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 4B: LAUNCHER
+----------------------------------------------------------- */
+
+function openLauncherWindow() {
+  const existing = [...openWindows.values()].find(w =>
+    w.querySelector(".window-title")?.textContent === "Launcher"
+  );
+  if (existing) {
+    existing.classList.remove("window-minimized");
+    bringToFront(existing);
+    return;
+  }
+
+  const launcherContent = `
+    <div class="launcher-grid">
+      ${desktopApps.map(app => `
+        <button class="launcher-tile" data-app-id="${app.id}">
+          <div class="launcher-emoji">${app.emoji}</div>
+          <div class="launcher-label">${app.label}</div>
+        </button>
+      `).join("")}
+    </div>
+  `;
+
+  const win = createWindow({
+    title: "Launcher",
+    width: 520,
+    height: 380,
+    content: launcherContent
+  });
+
+  win.querySelectorAll(".launcher-tile").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const appId = btn.dataset.appId;
+      openApp(appId);
+    });
+  });
+}
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 4C: SETTINGS
+----------------------------------------------------------- */
+
+function openSettingsWindow(initialTab = "general") {
+  const existing = [...openWindows.values()].find(w =>
+    w.querySelector(".window-title")?.textContent === "Settings"
+  );
+  if (existing) {
+    existing.classList.remove("window-minimized");
+    bringToFront(existing);
+    return;
+  }
+
+  const content = `
+    <div class="settings-root">
+      <div class="settings-sidebar">
+        <button class="settings-tab-btn" data-tab="general">General</button>
+        <button class="settings-tab-btn" data-tab="wallpaper">Wallpaper</button>
+      </div>
+      <div class="settings-main">
+        <div class="settings-tab settings-tab-general">
+          <h2>General</h2>
+          <p>VoidOS Big Sur-style environment running in your browser.</p>
+        </div>
+        <div class="settings-tab settings-tab-wallpaper">
+          <h2>Wallpaper</h2>
+          <div class="wallpaper-options">
+            <button class="wallpaper-mode-btn" data-mode="gradient">Gradient</button>
+            <button class="wallpaper-mode-btn" data-mode="shader">Shader</button>
+            <button class="wallpaper-mode-btn" data-mode="custom">Custom Image…</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const win = createWindow({
+    title: "Settings",
+    width: 640,
+    height: 420,
+    content
+  });
+
+  const tabButtons = win.querySelectorAll(".settings-tab-btn");
+  const tabs = win.querySelectorAll(".settings-tab");
+
+  function showTab(tabId) {
+    tabs.forEach(t => t.classList.remove("settings-tab-active"));
+    tabButtons.forEach(b => b.classList.remove("settings-tab-btn-active"));
+    const tab = win.querySelector(`.settings-tab-${tabId}`);
+    const btn = win.querySelector(`.settings-tab-btn[data-tab="${tabId}"]`);
+    if (tab) tab.classList.add("settings-tab-active");
+    if (btn) btn.classList.add("settings-tab-btn-active");
+  }
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      showTab(btn.dataset.tab);
+    });
+  });
+
+  showTab(initialTab);
+
+  /* Wallpaper controls */
+  win.querySelectorAll(".wallpaper-mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.mode;
+      if (mode === "custom") {
+        wallpaperUploadInput.click();
+      } else {
+        setWallpaperMode(mode);
+      }
+    });
+  });
+}
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 4D/4E: GAMES + ADD GAME
+----------------------------------------------------------- */
+
+const GAMES_STORAGE_KEY = "voidos_games";
+
+let defaultGames = [
+  {
+    id: "html-demo",
+    title: "HTML Demo Game",
+    type: "html",
+    html: "<h1>HTML Game</h1><p>This is a placeholder HTML game.</p>"
+  },
+  {
+    id: "url-1",
+    title: "Example Game URL",
+    type: "url",
+    url: "https://example.com"
+  }
+];
+
+let voidosGames = [];
+
+function loadSavedGames() {
+  const raw = localStorage.getItem(GAMES_STORAGE_KEY);
+  if (!raw) {
+    voidosGames = [...defaultGames];
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      voidosGames = [...defaultGames, ...parsed];
+    } else {
+      voidosGames = [...defaultGames];
+    }
+  } catch {
+    voidosGames = [...defaultGames];
+  }
+}
+
+function saveGames() {
+  const customGames = voidosGames.filter(g => !defaultGames.some(d => d.id === g.id));
+  localStorage.setItem(GAMES_STORAGE_KEY, JSON.stringify(customGames));
+}
+
+function openHtmlGameWindow(game) {
+  createWindow({
+    title: game.title,
+    width: 800,
+    height: 500,
+    content: `
+      <div class="game-frame">
+        ${game.html}
+      </div>
+    `
+  });
+}
+
+function openUrlGameWindow(game) {
+  createWindow({
+    title: game.title,
+    width: 900,
+    height: 600,
+    content: `
+      <div class="game-frame">
+        <iframe src="${game.url}" class="game-iframe" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+      </div>
+    `
+  });
+}
+
+function openGamesWindow() {
+  const existing = [...openWindows.values()].find(w =>
+    w.querySelector(".window-title")?.textContent === "Games"
+  );
+  if (existing) {
+    existing.classList.remove("window-minimized");
+    bringToFront(existing);
+    return;
+  }
+
+  const win = createWindow({
+    title: "Games",
+    width: 720,
+    height: 480,
+    content: `
+      <div class="games-root">
+        <div class="games-header">
+          <h2>Games Library</h2>
+          <button class="games-add-btn">Add Game…</button>
+        </div>
+        <div class="games-list"></div>
+      </div>
+    `
+  });
+
+  const listEl = win.querySelector(".games-list");
+  const addBtn = win.querySelector(".games-add-btn");
+
+  function renderGamesList() {
+    listEl.innerHTML = "";
+    if (!voidosGames.length) {
+      listEl.innerHTML = `<div class="games-empty">No games yet. Add one!</div>`;
+      return;
+    }
+    voidosGames.forEach(game => {
+      const row = document.createElement("div");
+      row.className = "games-row";
+      row.innerHTML = `
+        <div class="games-row-title">${game.title}</div>
+        <div class="games-row-type">${game.type.toUpperCase()}</div>
+        <div class="games-row-actions">
+          <button class="games-play-btn">Play</button>
+        </div>
+      `;
+      row.querySelector(".games-play-btn").addEventListener("click", () => {
+        if (game.type === "html") openHtmlGameWindow(game);
+        if (game.type === "url") openUrlGameWindow(game);
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  renderGamesList();
+
+  addBtn.addEventListener("click", () => {
+    openAddGameWindow(renderGamesList);
+  });
+}
+
+function openAddGameWindow(onGamesUpdated) {
+  const win = createWindow({
+    title: "Add Game",
+    width: 520,
+    height: 420,
+    content: `
+      <div class="addgame-root">
+        <h2>Add Game</h2>
+        <div class="addgame-section">
+          <h3>Upload HTML Game</h3>
+          <p>Select a single HTML file.</p>
+          <button id="addgame-upload-btn">Choose File…</button>
+        </div>
+        <div class="addgame-section">
+          <h3>Add URL Game</h3>
+          <label>Title</label>
+          <input type="text" id="addgame-url-title" />
+          <label>URL</label>
+          <input type="url" id="addgame-url-input" placeholder="https://example.com" />
+          <button id="addgame-url-btn">Add URL Game</button>
+        </div>
+      </div>
+    `
+  });
+
+  const uploadBtn = win.querySelector("#addgame-upload-btn");
+  const urlBtn = win.querySelector("#addgame-url-btn");
+  const urlTitleInput = win.querySelector("#addgame-url-title");
+  const urlInput = win.querySelector("#addgame-url-input");
+  const gameFileInput = document.getElementById("game-file-input");
+
+  uploadBtn.addEventListener("click", () => {
+    gameFileInput.value = "";
+    gameFileInput.click();
+  });
+
+  gameFileInput.addEventListener("change", () => {
+    const file = gameFileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const html = e.target.result;
+      const newGame = {
+        id: "html-" + Math.random().toString(36).slice(2, 10),
+        title: file.name.replace(/\.html?$/i, ""),
+        type: "html",
+        html
+      };
+      voidosGames.push(newGame);
+      saveGames();
+      if (onGamesUpdated) onGamesUpdated();
+      alert("HTML game added successfully!");
+    };
+    reader.readAsText(file);
+  });
+
+  urlBtn.addEventListener("click", () => {
+    const title = urlTitleInput.value.trim();
+    const url = urlInput.value.trim();
+    if (!title || !url) {
+      alert("Please enter both a title and a URL.");
+      return;
+    }
+    const newGame = {
+      id: "url-" + Math.random().toString(36).slice(2, 10),
+      title,
+      type: "url",
+      url
+    };
+    voidosGames.push(newGame);
+    saveGames();
+    if (onGamesUpdated) onGamesUpdated();
+    alert("URL game added successfully!");
+  });
+}
+
+/* -----------------------------------------------------------
+   PART 3 — MODULE 5: INITIALIZATION + BOOT SEQUENCE
+----------------------------------------------------------- */
+
+function restoreWallpaper() {
+  loadCustomWallpaperFromStorage();
+  const mode = localStorage.getItem(WALLPAPER_MODE_KEY) || "gradient";
+  setWallpaperMode(mode);
+}
+
+function wireDock() {
+  const dockFinder = document.getElementById("dock-finder");
+  const dockGames = document.getElementById("dock-games");
+  const dockLauncher = document.getElementById("dock-launcher");
+  const dockSettings = document.getElementById("dock-settings");
+
+  dockFinder.addEventListener("click", () => openFinderWindow());
+  dockGames.addEventListener("click", () => openGamesWindow());
+  dockLauncher.addEventListener("click", () => openLauncherWindow());
+  dockSettings.addEventListener("click", () => openSettingsWindow());
+}
+
+/* Global keyboard shortcuts */
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey && e.key === ",") {
+    openSettingsWindow();
+  }
+});
+
+/* Launch app by ID */
+function openApp(appId) {
+  if (appId === "finder") openFinderWindow();
+  if (appId === "games") openGamesWindow();
+  if (appId === "launcher") openLauncherWindow();
+  if (appId === "settings") openSettingsWindow();
+}
+
+/* Core boot */
+function voidosBoot() {
+  console.log("VoidOS booting…");
+  restoreWallpaper();
+  loadSavedGames();
+  renderDesktopIcons();
+  wireDock();
+  console.log("VoidOS ready.");
+}
+
+/* True boot screen sequence */
+function startBootSequence() {
+  const bootScreen = document.getElementById("boot-screen");
+  const wallpaperRoot = document.getElementById("wallpaper-root");
+  const desktopRoot = document.getElementById("desktop-root");
+
+  // Ensure desktop is hidden initially
+  wallpaperRoot.classList.add("desktop-hidden");
+  desktopRoot.classList.add("desktop-hidden");
+
+  // Let the logo glow for a bit
+  setTimeout(() => {
+    bootScreen.classList.add("boot-fade-out");
+    // After fade-out, hide boot and show desktop
+    setTimeout(() => {
+      bootScreen.style.display = "none";
+      wallpaperRoot.classList.remove("desktop-hidden");
+      desktopRoot.classList.remove("desktop-hidden");
+      voidosBoot();
+    }, 900);
+  }, 2200);
+}
+
+/* Start boot sequence */
+startBootSequence();
+
+  })();
+  </script>
+</body>
+</html>
+
+
